@@ -1,8 +1,13 @@
 import { useState, useEffect } from "react";
-import { apiGet, apiDelete, apiPatch } from "../api/client";
+import { useNavigate } from "react-router-dom";
+import { apiGet, apiDelete, apiPatch, apiPost } from "../api/client";
 import Navbar from "../components/Navbar";
+import { toast } from "react-toastify";
 
 function CartPage() {
+    const navigate = useNavigate();
+    const [checkoutLoading, setCheckoutLoading] = useState(false);
+
     const [cart, setCart] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -26,9 +31,10 @@ function CartPage() {
     async function handleRemove(itemId) {
         try {
             await apiDelete(`/cart/items/${itemId}`);
+            toast.info("Produkt usunięty z koszyka.");
             await loadCart();
         } catch (err) {
-            alert("Błąd podczas usuwania: " + err.message);
+            toast.error("Błąd podczas usuwania: " + err.message);
         }
     }
 
@@ -39,6 +45,21 @@ function CartPage() {
             await loadCart();
         } catch (err) {
             alert("Błąd podczas zmiany ilości: " + err.message);
+        }
+    }
+
+    async function handleCheckout() {
+        setCheckoutLoading(true);
+        setError("");
+        try {
+            const newOrder = await apiPost("/cart/checkout", {});
+
+            toast.success("Zamówienie zostało pomyślnie złożone!");
+            navigate(`/orders/${newOrder.id}`);
+        } catch (err) {
+            toast.error("Błąd podczas składania zamówienia: " + err.message);
+        } finally {
+            setCheckoutLoading(false);
         }
     }
 
@@ -89,6 +110,15 @@ function CartPage() {
                         <h3 style={{ marginTop: "20px", textAlign: "right" }}>
                             Suma całkowita: {cart.total_price} PLN
                         </h3>
+                        <div style={{ textAlign: "right", marginTop: "15px" }}>
+                            <button
+                                onClick={handleCheckout}
+                                disabled={checkoutLoading}
+                                style={{ padding: "10px 20px", backgroundColor: "#007bff", color: "white", border: "none", borderRadius: "5px", cursor: "pointer", fontSize: "16px" }}
+                            >
+                                {checkoutLoading ? "Przetwarzanie..." : "Złóż zamówienie"}
+                            </button>
+                        </div>
                     </div>
                 )}
             </main>

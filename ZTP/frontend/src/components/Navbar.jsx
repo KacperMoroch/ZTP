@@ -17,8 +17,10 @@ function Navbar() {
     return (
         <nav style={{ padding: "10px 20px", backgroundColor: "#f4f4f4", display: "flex", gap: "20px", alignItems: "center" }}>
             <h3 style={{ margin: 0 }}>Mój Sklep</h3>
+            <Link to="/dashboard">Dashboard</Link>
             <Link to="/products">Produkty</Link>
             <Link to="/cart">Koszyk</Link>
+            <Link to="/orders">Zamówienia</Link>
             <button onClick={handleLogout} style={{ marginLeft: "auto" }}>Wyloguj</button>
         </nav>
     );

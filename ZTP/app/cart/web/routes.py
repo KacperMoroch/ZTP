@@ -14,6 +14,8 @@ from app.REST.data import product_repository
 from app.cart.service import order_query_service
 from app.cart.service.complete_order_command import CompleteOrderCommand
 from app.cart.service.complete_order_handler import handle_complete_order
+from app.cart.service.cancel_order_command import CancelOrderCommand
+from app.cart.service.cancel_order_handler import handle_cancel_order
 
 router = APIRouter(tags=["Cart and Orders"])
 
@@ -80,3 +82,37 @@ def complete_order(
         user_email=current_user.email
     )
     return handle_complete_order(db, command)
+
+@router.get("/orders/dashboard/summary")
+def get_dashboard_summary_endpoint(db: Session = Depends(get_db), current_user: UserORM = Depends(get_logged_user)):
+    orders = order_query_service.list_orders(db, current_user.id)
+    
+    total_orders = len(orders)
+    pending_orders = sum(1 for o in orders if o.status == "PENDING")
+    completed_orders = sum(1 for o in orders if o.status == "COMPLETED")
+    cancelled_orders = sum(1 for o in orders if o.status == "CANCELLED")
+    
+    last_order = orders[0] if orders else None
+
+    return {
+        "total_orders": total_orders,
+        "pending_orders": pending_orders,
+        "completed_orders": completed_orders,
+        "cancelled_orders": cancelled_orders,
+        "last_order": last_order,
+        "recent_orders": orders[:5]
+    }
+
+@router.post("/orders/{order_id}/cancel", response_model=OrderResponse)
+def cancel_order_endpoint(
+    order_id: int, 
+    db: Session = Depends(get_db), 
+    current_user: UserORM = Depends(get_logged_user)
+):
+    command = CancelOrderCommand(
+        user_id=current_user.id,
+        order_id=order_id,
+        reason="Zamówienie anulowane przez użytkownika."
+    )
+    
+    return handle_cancel_order(db=db, command=command)
